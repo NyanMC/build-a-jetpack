@@ -127,7 +127,7 @@ function _draw()
 			col=7
 		end
 		to("press ❎ to start",32,80,col)
-		print("0.3.1",2,2,0)
+		print("0.4.0",2,2,0)
 		print("1/100 aymeri100.fr",32,120,0)
 		return
 	end
@@ -352,7 +352,12 @@ function d_player()
 	if p.dead do
 		pspr+=16
 	end
+	if green then
+		pal(10,11)
+		pal(9,3)
+	end
 	spr(pspr,p.x,p.y,1,1,p.fx)
+	pal()
 	local jx=p.x-4
 	if p.fx do
 		jx+=8
@@ -429,7 +434,9 @@ function u_player()
 				sfx(sfxs.swim)
 		end
 		printh(p.y)
-		local tv = fast_diving() and 0.8+(fastdive*0.2) or 0.8
+		-- with rapid dive:
+		-- 0.2 per level + 0.2 flat
+		local tv = fast_diving() and 1+(fastdive*0.2) or 0.8
 		p.vy=min(p.vy+0.2,tv)
 	else
 		p.vy=min(p.vy+0.15,4.0)
@@ -971,7 +978,7 @@ function d_ui()
 	end
 	
 	d_notifs()
-	if m.cm==3 do
+	if m.cm==3 or m.cm==4 do
 		d_mat_list(r.storage,16,m.y-2)
 	else
 		d_player_info()
@@ -1298,6 +1305,12 @@ icon=4,
 hint="buy more ap items",
 		},
 		{
+name="ap shop",
+icon=21,
+disabled=true,
+hint="not included in this seed",
+		},
+		{
 name="credits",
 icon=17,
 		},
@@ -1306,7 +1319,7 @@ icon=17,
 		{
 icon=5,
 name="diving suit",
-hint="archipelago item",
+hint="ap item",
 lvl=0,
 max_lvl=8,
 price=9,
@@ -1315,7 +1328,7 @@ base_price=9,
 		{
 icon=6,
 name="o2 mask",
-hint="archipelago item",
+hint="ap item",
 lvl=0,
 max_lvl=8,
 base_price=10,
@@ -1324,7 +1337,7 @@ price=10,
 		{
 name="backpack",
 icon=7,
-hint="archipelago item",
+hint="ap item",
 lvl=0,
 max_lvl=7,
 base_price=12,
@@ -1333,7 +1346,7 @@ price=12,
 		{
 name="fins",
 icon=8,
-hint="archipelago item",
+hint="ap item",
 lvl=0,
 max_lvl=7,
 base_price=13,
@@ -1342,7 +1355,7 @@ price=13,
 		{
 name="magnet",
 icon=9,
-hint="archipelago item",
+hint="ap item",
 lvl=0,
 max_lvl=8,
 base_price=11,
@@ -1355,7 +1368,7 @@ name="expand",
 lvl=0,
 icon=11,
 max_lvl=3,
-hint="archipelago item",
+hint="ap item",
 costs={
 	{1,1,0,0},
 	{5,3,0,0},
@@ -1368,7 +1381,7 @@ lvl=0,
 icon=10,
 max_lvl=3,
 disabled=true,
-hint="archipelago item",
+hint="ap item",
 costs={
 	{3,5, 0, 0},
 	{0,5, 10,0},
@@ -1381,7 +1394,7 @@ lvl=0,
 icon=12,
 max_lvl=5,
 disabled=true,
-hint="archipelago item",
+hint="ap item",
 costs={
 	{3,0, 3, 0},
 	{0,0, 5,0},
@@ -1393,11 +1406,64 @@ costs={
 		{
 name="gold statue",
 disabled=true,
-hint="archipelago item",
+hint="ap item",
 lvl=0,
 max_lvl=1,
 costs={
 	{0,0,0,25}
+},
+		},
+	},
+	{
+		{
+name="rapid dive",
+lvl=0,
+icon=2,
+max_lvl=3,
+hint="ap item",
+costs={
+	{3,0,0,0},
+	{5,0,3,0},
+	{5,2,5,0},
+},
+		},
+{
+name="shield",
+lvl=0,
+icon=13,
+max_lvl=3,
+disabled=true,
+hint="ap item",
+costs={
+	{3, 0, 3, 0},
+	{5,3, 5, 0},
+	{0,5,3,3},
+		},
+},
+		{
+name="insurance",
+lvl=0,
+icon=1,
+max_lvl=5,
+disabled=true,
+hint="ap item",
+costs={
+	{0,1, 3, 0},
+	{0,3, 5,0},
+	{0,5, 3,1},
+	{0,8,3,3},
+	{0,5,0,10},
+},
+},
+		{
+name="green",
+disabled=true,
+hint="ap item",
+lvl=0,
+icon=14,
+max_lvl=1,
+costs={
+	{10,5,8,3}
 },
 		},
 	},
@@ -1603,6 +1669,10 @@ function _mbtn_p()
 		if m.sb == 1 do
 				_sell_all()
 		else
+			if menus[m.cm][m.sb].disabled do
+				sfx(sfxs.error)
+				return
+			end
 				m.old_sb=m.sb
 				set_menu(m.sb)
 		end
@@ -1631,7 +1701,7 @@ mbtn.base_price*2.2^(mbtn.lvl))
 				sfx(sfxs.error)
 			end
 		end
-	elseif m.cm==3 do
+	elseif m.cm==3 or m.cm==4 do
 		local mbtn=menus[m.cm][m.sb]
 		if mbtn.disabled do
 			sfx(sfxs.error)
@@ -1789,6 +1859,7 @@ fastdive = 0
 allhostile = 0
 hos_defense = 0
 insurance = 0
+green = false
 
 progressive_locs = {
 	["diving suit"]=0,
@@ -1800,6 +1871,10 @@ progressive_locs = {
 	["jetpack"]=6,
 	["radar"]=7,
 	["gold statue"]=8,
+	["rapid dive"]=27,
+	["shield"]=28,
+	["insurance"]=29,
+	["green"]=30,
 }
 
 locs = {
@@ -1851,6 +1926,9 @@ function check_settings()
 	if (settings & 2^3) != 0 then
 		nerf_sky_fish()
 	end
+	if (settings & 2^4) != 0 then
+		unlock_ap_shop()
+	end
 end
 
 function star_unlocked()
@@ -1863,6 +1941,11 @@ function nerf_sky_fish()
 	o_data[20][5] = 15 -- skyfish   40➡️15
 	o_data[21][5] = 10 -- cloudswim 15➡️10
 	fish_already_nerfed = true
+end
+
+function unlock_ap_shop()
+	menus[1][4].disabled = false
+	menus[1][4].hint="buy even more ap items"
 end
 
 function check_deathlink()
@@ -1882,9 +1965,12 @@ function update_menu()
 		local mat = false
 		if v<5 then
 			cbtn = menus[2][v+1]
-		else
+		elseif v<9 then
 			mat = true
 			cbtn = menus[3][v-4]
+		else
+			mat = true
+			cbtn = menus[4][v-26]
 		end
 		
 		cbtn.lvl = peek(gpio_adr+v)
@@ -1930,7 +2016,7 @@ function update_items()
 	-- having a huge raft is funny
 	-- but don't prevent diving
 	r.s = 5+min(rlvl,10)
-	if m.cm==3 then
+	if m.cm==3 or m.cm==4 then
 		menus[m.cm][2].disabled=rlvl<1
 		menus[m.cm][3].disabled=rlvl<2
 		menus[m.cm][4].disabled=rlvl<3
@@ -1968,6 +2054,9 @@ function update_items()
 	fastdive = peek(gpio_adr+23)
 	hos_defense = peek(gpio_adr+24)
 	insurance = peek(gpio_adr+25)
+	if peek(gpio_adr+26) > 0 then
+		green = true
+	end
 end
 __gfx__
 00000000005555000000000000111000cccccccccd00000000222200000000000000000000000000000000000000000000000000000000000000000000000000
@@ -2050,14 +2139,14 @@ d1111111111111111111111d00000000000000001ddddddddddddddd1c1071c12e2e2e200899a980
 d1111111111111111111111d00000000000000001ddddddddddddddd1c1111c102eee200089aa980000000550000000000000000000000000000000000000000
 d1111111111111111111111d0000000000000000111ddddddddddddd01cccc10002e200000899800000000000000000000000000000000000000000000000000
 d1111111111111111111111d00000000000000000011111111111111001111000002000000088000000000000000000000000000000000000000000000000000
-00000000000110000009900088ff88ff004000000cc00cc02420000000001100000000000110011000111000bb0bb0bb00111100011111100000000000000000
-00000000001331000009900088ff88ff04946000011dd11024200000000999400001111018811cc101111500b000000b0133bb10177cccd10000000000000000
-0000000001bbbb100009900088ff88ff04997600111dd1112411011000045904001111d118811cc111dd100000333300133bbbb117ccccd10000000000000000
-0000000001b331000999999020200202049477601011110121c61c6109944904001dd1dc166116611dd11500b000330b1353bb3117ccccd10000000000000000
-0000000001bbbb100099990022000022049976005011110521c61c619999440401cddc1c166116611ddd1000300303031353353101cccd100000000000000000
-0000000000133b1000099000400000040494600000d55d0021cc1cc19999940401cddc1c1551155111111000003003001335533101cccd100000000000000000
-0000000001bbbb100900009040000004449444440011110002111110955944041ccddcc115566551144141003000000301333310001cd1000000000000000000
-00000000001331000999999044444044044444400050050000011100099444401cdccdc101555510400404003303303300111100000110000000000000000000
+00000000000110000009900088ff88ff004000000cc00cc02420000000001100000000000110011000111000bb0bb0bb00111100011111100055550000000000
+00000000001331000009900088ff88ff04946000011dd11024200000000999400001111018811cc101111500b000000b0133bb10177cccd105bbbb5000000000
+0000000001bbbb100009900088ff88ff04997600111dd1112411011000045904001111d118811cc111dd100000333300133bbbb117ccccd15bbbbbb500000000
+0000000001b331000999999020200202049477601011110121c61c6109944904001dd1dc166116611dd11500b000330b1353bb3117ccccd15bb5b5b500000000
+0000000001bbbb100099990022000022049976005011110521c61c619999440401cddc1c166116611ddd1000300303031353353101cccd105bb5b5b500000000
+0000000000133b1000099000400000040494600000d55d0021cc1cc19999940401cddc1c1551155111111000003003001335533101cccd1053bbbb3500000000
+0000000001bbbb100900009040000004449444440011110002111110955944041ccddcc115566551144141003000000301333310001cd1000533335000000000
+00000000001331000999999044444044044444400050050000011100099444401cdccdc101555510400404003303303300111100000110000055550000000000
 0000000000ccc0000008800000dddd00025225200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 000000000c111c00008888000d0dd0d0285885820008800000000000000000000000000000000000000000000000000000000000000000000000000000000000
 00000000c11711c000888800d0c00c0d288888820ff88bb000000000000000000000000000000000000000000000000000000000000000000000000000000000
